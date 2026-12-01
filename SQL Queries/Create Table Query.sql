@@ -1,0 +1,170 @@
+CREATE TABLE Author (
+	AuthorID
+		INT IDENTITY(1,1)
+		PRIMARY KEY
+		NOT NULL
+		CHECK (AuthorID > 0),
+	Name
+		VARCHAR(30)
+		NOT NULL,
+	Nationality
+		VARCHAR(30)
+		NOT NULL,
+	BirthYear
+		INT
+		NOT NULL
+		CHECK 
+			(BirthYear BETWEEN 1000 AND YEAR(GETDATE()))
+);
+
+CREATE TABLE Member (
+	MemberID
+		INT IDENTITY(1,1)
+		PRIMARY KEY
+		NOT NULL
+		CHECK (MemberID > 0 ),
+	MemFName
+		VARCHAR(30)
+		NOT NULL, 
+	MemLName
+		VARCHAR(30)
+		NOT NULL,
+	MemEmail
+		VARCHAR(30)
+		UNIQUE,
+	MemPhone
+		VARCHAR(15)
+		UNIQUE
+		NOT NULL
+		CHECK (Len(MemPhone) = 10),
+	MemEnrDate
+		DATE
+		NOT NULL
+		CHECK (MemEnrDate <= CAST(GETDATE() AS DATE)),
+);
+
+CREATE TABLE Book (
+	BookID 
+		INT IDENTITY(1, 1) 
+		PRIMARY KEY 
+		NOT NULL 
+		CHECK (BookID > 0),
+	Title 
+		VARCHAR(100)
+		NOT NULL,
+	AuthID 
+		INT 
+		FOREIGN KEY REFERENCES Author
+		NOT NULL,
+	PubYear 
+		INT
+		NOT NULL,
+		CHECK (PubYear >= 1450),
+	ISBN
+		VARCHAR(13)
+		UNIQUE
+		NOT NULL
+		CHECK (Len(ISBN) IN (10,13)),
+);
+
+CREATE TABLE Borrowing (
+	BorrowID
+		INT IDENTITY(1,1)
+		PRIMARY KEY
+		NOT NULL,
+	BookID
+		INT
+		NOT NULL
+		FOREIGN KEY REFERENCES Book,
+	MemberID
+		INT
+		NOT NULL
+		FOREIGN KEY REFERENCES Member,
+	BorrowDate
+		DATE
+		NOT NULL
+		CHECK (BorrowDate < CAST(GETDATE() AS DATE)),
+	DueDate
+		DATE
+		NOT NULL,
+	ReturnDate
+		DATE,
+
+		CONSTRAINT Borrowing_DueDate
+			CHECK ((DueDate > BorrowDate) AND (DueDate <= DATEADD(day, 30, BorrowDate))),
+		CONSTRAINT Borrowing_ReturnDate
+			CHECK (ReturnDate > BorrowDate),
+);
+
+CREATE TABLE Reservation (
+	ReservationID
+		INT IDENTITY(1,1)
+		PRIMARY KEY
+		NOT NULL,
+	BookID
+		INT
+		NOT NULL
+		FOREIGN KEY REFERENCES Book 
+			ON UPDATE CASCADE,
+	MemberID
+		INT
+		NOT NULL
+		FOREIGN KEY REFERENCES Member
+			ON UPDATE CASCADE,
+	ResDate
+		DATE
+		NOT NULL
+		CHECK (ResDate <= CAST(GETDATE() AS DATE)),
+);
+
+CREATE TABLE Category (
+	CategoryID
+		INT IDENTITY(1,1)
+		PRIMARY KEY
+		NOT NULL,
+	CategoryName
+		VARCHAR (20)
+		NOT NULL
+);
+
+CREATE TABLE BookCategory (
+	BookID
+		INT
+		FOREIGN KEY REFERENCES Book
+			ON DELETE CASCADE
+			ON UPDATE CASCADE,
+	CategoryID
+		INT
+		FOREIGN KEY REFERENCES Category
+			ON DELETE CASCADE
+			ON UPDATE CASCADE,
+	PRIMARY KEY (BookID, CategoryID)
+);
+
+CREATE TABLE Review (
+	ReviewID
+		INT IDENTITY(1,1)
+		PRIMARY KEY
+		NOT NULL,
+	BookID
+		INT
+		NOT NULL
+		FOREIGN KEY REFERENCES Book
+			ON DELETE CASCADE
+			ON UPDATE CASCADE,
+	MemberID
+		INT
+		FOREIGN KEY REFERENCES Member
+			ON DELETE SET NULL
+			ON UPDATE CASCADE,
+	Rating
+		INT
+		NOT NULL
+		CHECK (1 <= Rating AND Rating <= 5),
+	Comment
+		VARCHAR(MAX),
+	ReviewDate
+		DATE
+		NOT NULL
+		CHECK (ReviewDate <= CAST(GETDATE() AS DATE))
+);
